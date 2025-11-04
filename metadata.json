@@ -1,0 +1,7 @@
+{
+  "name": "Snap - AI Creator Studio",
+  "description": "An all-in-one AI studio for content creators, featuring tools for idea generation, scriptwriting, voiceovers, video editing, thumbnail design, SEO, and more, all powered by Gemini.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
