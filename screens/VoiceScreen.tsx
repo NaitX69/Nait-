@@ -1,4 +1,3 @@
-
 import React, { useState, useRef } from 'react';
 import { Screen } from '../types';
 import { ScreenWrapper } from '../components/ScreenWrapper';
@@ -8,7 +7,7 @@ import { generateTts } from '../services/geminiService';
 export const VoiceScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = ({ onNavigate }) => {
     const [script, setScript] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<React.ReactNode>('');
     const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const audioContextRef = useRef<AudioContext | null>(null);
@@ -33,7 +32,35 @@ export const VoiceScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = (
             }
         } catch (err) {
             console.error(err);
-            setError('Failed to generate voiceover. Please try again.');
+            let errorMessage: React.ReactNode = 'Failed to generate voiceover. Please try again.';
+            
+            let errorDetails = '';
+            if (err instanceof Error) {
+                errorDetails = err.message;
+            } else {
+                try { errorDetails = JSON.stringify(err); } catch { errorDetails = String(err); }
+            }
+            const msg = errorDetails.toLowerCase();
+
+            if (msg.includes('429') || msg.includes('resource_exhausted')) {
+                let retryMessage = "You've exceeded your request limit. Please wait a moment and try again.";
+                const retryMatch = errorDetails.match(/Please retry in ([\d.]+)s/);
+                if (retryMatch && retryMatch[1]) {
+                    const seconds = Math.ceil(parseFloat(retryMatch[1]));
+                    retryMessage = `Rate limit exceeded. Please wait ${seconds} seconds before trying again.`;
+                }
+                errorMessage = (
+                    <span>
+                        {retryMessage}{' '}
+                        <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer" className="underline">
+                            Learn more.
+                        </a>
+                    </span>
+                );
+            } else if (msg.includes('503') || msg.includes('model is overloaded')) {
+                errorMessage = 'The model is currently overloaded. Please try again in a few moments.';
+            }
+            setError(errorMessage);
         } finally {
             setIsLoading(false);
         }
@@ -57,7 +84,7 @@ export const VoiceScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = (
     };
 
   return (
-    <ScreenWrapper title="Voice AI Studio" onBack={() => onNavigate(Screen.Home)}>
+    <ScreenWrapper title="Voice AI Studio" onBack={() => onNavigate(Screen.Create)}>
       <div className="max-w-2xl mx-auto">
         <h2 className="text-2xl font-bold mb-4">Create Your Audio</h2>
         <textarea

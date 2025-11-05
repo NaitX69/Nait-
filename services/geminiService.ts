@@ -1,14 +1,11 @@
-
 import { GoogleGenAI, GenerateContentResponse, Type, Modality } from "@google/genai";
 
 // This is a placeholder. In a real environment, the API key would be securely managed.
-const API_KEY = process.env.API_KEY;
-
-if (!API_KEY) {
+if (!process.env.API_KEY) {
   console.warn("API_KEY environment variable not set. Using a placeholder. AI features will not work.");
 }
 
-const getAIClient = () => new GoogleGenAI({ apiKey: API_KEY });
+const getAIClient = () => new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 
 export const generateIdeas = async (topic: string, platform: string): Promise<GenerateContentResponse> => {
@@ -41,6 +38,36 @@ export const generateIdeas = async (topic: string, platform: string): Promise<Ge
   });
   return response;
 };
+
+export const generateScriptContinuation = async (currentScript: string, continuationType: 'scene' | 'character' | 'dialogue' | 'continue'): Promise<string> => {
+    const ai = getAIClient();
+    
+    let promptAction = '';
+    switch (continuationType) {
+        case 'scene':
+            promptAction = 'Add a new scene heading and a brief description of the setting and action.';
+            break;
+        case 'character':
+            promptAction = 'Introduce a new character or expand on an existing one with a brief description or action.';
+            break;
+        case 'dialogue':
+            promptAction = 'Write the next few lines of dialogue between the characters.';
+            break;
+        case 'continue':
+        default:
+            promptAction = 'Continue the script from where it left off, maintaining its tone and format.';
+            break;
+    }
+
+    const prompt = `You are an expert scriptwriter. Your task is to modify the script based on the following instruction: ${promptAction}\n\nHere is the script so far:\n\n${currentScript}`;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+    });
+    return response.text;
+};
+
 
 export const generateHashtags = async (topic: string): Promise<string> => {
   const ai = getAIClient();
@@ -90,9 +117,6 @@ export const editImage = async (prompt: string, imageBase64: string, mimeType: s
 
 
 export const generateVideoFromText = async (prompt: string, aspectRatio: '16:9' | '9:16') => {
-    if (!await window.aistudio.hasSelectedApiKey()) {
-        await window.aistudio.openSelectKey();
-    }
     const ai = getAIClient();
     let operation = await ai.models.generateVideos({
         model: 'veo-3.1-fast-generate-preview',
@@ -111,7 +135,7 @@ export const generateVideoFromText = async (prompt: string, aspectRatio: '16:9' 
     
     if (operation.response?.generatedVideos?.[0]?.video?.uri) {
         const downloadLink = operation.response.generatedVideos[0].video.uri;
-        const videoResponse = await fetch(`${downloadLink}&key=${API_KEY}`);
+        const videoResponse = await fetch(`${downloadLink}&key=${process.env.API_KEY}`);
         const videoBlob = await videoResponse.blob();
         return URL.createObjectURL(videoBlob);
     }

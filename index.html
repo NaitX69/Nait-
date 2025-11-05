@@ -1,10 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-g" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Snap - AI Creator Studio</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    </style>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -18,6 +20,46 @@
               'light-text': '#E0E0E0',
               'medium-text': '#A0A0A0',
             },
+            fontFamily: {
+              pixel: ['"Press Start 2P"', 'monospace'],
+            },
+            backgroundImage: {
+              'gradient-fire': 'linear-gradient(to right, #FDE047, #FF5A00, #DC2626)',
+            },
+            keyframes: {
+              'fade-in': {
+                '0%': { opacity: '0', transform: 'translateY(10px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+              },
+              'fade-in-scale': {
+                '0%': { opacity: '0', transform: 'scale(0.95)' },
+                '100%': { opacity: '1', transform: 'scale(1)' },
+              },
+              'subtle-glow': {
+                '0%, 100%': { boxShadow: '0 0 15px -3px rgba(255, 90, 0, 0.4)' },
+                '50%': { boxShadow: '0 0 15px 0px rgba(255, 90, 0, 0.7)' },
+              },
+              'slide-in-progress': {
+                '0%': { width: '0%' },
+                '100%': { width: 'var(--progress-width)' },
+              },
+              'flame-flicker': {
+                '0%, 100%': { transform: 'scale(1)', opacity: '1' },
+                '50%': { transform: 'scale(1.05)', opacity: '0.9' },
+              },
+              'blink': {
+                '0%, 100%': { opacity: '1' },
+                '50%': { opacity: '0' },
+              },
+            },
+            animation: {
+              'fade-in': 'fade-in 0.5s ease-out forwards',
+              'fade-in-scale': 'fade-in-scale 0.5s ease-out forwards',
+              'subtle-glow': 'subtle-glow 2.5s ease-in-out infinite',
+              'slide-in-progress': 'slide-in-progress 0.7s ease-out forwards',
+              'flame-flicker': 'flame-flicker 1.5s ease-in-out infinite',
+              'blink': 'blink 1s step-end infinite',
+            },
           }
         }
       }
@@ -29,7 +71,10 @@
     "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
     "react/": "https://aistudiocdn.com/react@^19.2.0/",
     "@google/genai": "https://aistudiocdn.com/@google/genai@^1.28.0",
-    "recharts": "https://aistudiocdn.com/recharts@^3.3.0"
+    "recharts": "https://aistudiocdn.com/recharts@^3.3.0",
+    "firebase/app": "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js",
+    "firebase/auth": "https://www.gstatic.com/firebasejs/10.12.3/firebase-auth.js",
+    "firebase/": "https://aistudiocdn.com/firebase@^12.5.0/"
   }
 }
 </script>

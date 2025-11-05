@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Screen, Idea } from '../types';
 import { ScreenWrapper } from '../components/ScreenWrapper';
@@ -8,7 +7,7 @@ import { generateIdeas } from '../services/geminiService';
 const platformOptions = ['YouTube', 'Podcasts', 'Reels', 'Posts', 'Shorts'];
 
 const IdeaCard: React.FC<{ idea: Idea }> = ({ idea }) => (
-  <div className="bg-dark-card p-4 rounded-lg border border-dark-border">
+  <div className="bg-dark-card p-4 rounded-lg border border-dark-border transition-all duration-300 hover:border-brand-orange/30 hover:shadow-lg hover:-translate-y-1">
     <h3 className="font-bold text-lg mb-2 text-light-text">{idea.title}</h3>
     <div className="flex flex-wrap gap-2 mb-3">
       {idea.tags.map(tag => (
@@ -32,7 +31,7 @@ export const IdeasScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = (
   const [platform, setPlatform] = useState('YouTube');
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<React.ReactNode>('');
 
   const handleGenerate = async () => {
     if (!topic) {
@@ -44,18 +43,47 @@ export const IdeasScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = (
     setIdeas([]);
     try {
       const response = await generateIdeas(topic, platform);
-      const jsonResponse = JSON.parse(response.text);
+      // Fix: Trim whitespace from the response text before parsing it as JSON.
+      const jsonResponse = JSON.parse(response.text.trim());
       setIdeas(jsonResponse.ideas || []);
     } catch (err) {
       console.error(err);
-      setError('Failed to generate ideas. Please try again.');
+      let errorMessage: React.ReactNode = 'Failed to generate ideas. Please try again.';
+      
+      let errorDetails = '';
+      if (err instanceof Error) {
+        errorDetails = err.message;
+      } else {
+        try { errorDetails = JSON.stringify(err); } catch { errorDetails = String(err); }
+      }
+      const msg = errorDetails.toLowerCase();
+
+      if (msg.includes('429') || msg.includes('resource_exhausted')) {
+        let retryMessage = "You've exceeded your request limit. Please wait a moment and try again.";
+        const retryMatch = errorDetails.match(/Please retry in ([\d.]+)s/);
+        if (retryMatch && retryMatch[1]) {
+            const seconds = Math.ceil(parseFloat(retryMatch[1]));
+            retryMessage = `Rate limit exceeded. Please wait ${seconds} seconds before trying again.`;
+        }
+        errorMessage = (
+          <span>
+            {retryMessage}{' '}
+            <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer" className="underline">
+              Learn more.
+            </a>
+          </span>
+        );
+      } else if (msg.includes('503') || msg.includes('model is overloaded')) {
+        errorMessage = 'The model is currently overloaded. Please try again in a few moments.';
+      }
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <ScreenWrapper title="Idea Generator" onBack={() => onNavigate(Screen.Home)}>
+    <ScreenWrapper title="Idea Generator" onBack={() => onNavigate(Screen.Create)}>
       <div className="max-w-2xl mx-auto">
         <h2 className="text-2xl sm:text-3xl font-bold mb-2 text-light-text">What content do you want to make?</h2>
         <p className="text-medium-text mb-6">Enter your topic to get started.</p>
@@ -83,7 +111,7 @@ export const IdeasScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = (
         <button
           onClick={handleGenerate}
           disabled={isLoading}
-          className="w-full bg-brand-orange text-black font-bold py-3 px-6 rounded-full flex items-center justify-center gap-2 text-lg transition-transform hover:scale-105 disabled:bg-opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-brand-orange text-black font-bold py-3 px-6 rounded-full flex items-center justify-center gap-2 text-lg transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-brand-orange/30 disabled:bg-opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? (
             <>
@@ -102,7 +130,11 @@ export const IdeasScreen: React.FC<{ onNavigate: (screen: Screen) => void }> = (
         <div className="mt-10">
             {ideas.length > 0 && <h2 className="text-xl font-bold mb-4">{ideas.length} Viral Ideas</h2>}
             <div className="space-y-4">
-                {ideas.map((idea, index) => <IdeaCard key={index} idea={idea} />)}
+                {ideas.map((idea, index) => (
+                    <div key={index} className="animate-fade-in" style={{ animationDelay: `${index * 75}ms`, animationFillMode: 'backwards' }}>
+                        <IdeaCard idea={idea} />
+                    </div>
+                ))}
             </div>
             {ideas.length === 0 && !isLoading && <UnlockPlaceholder />}
         </div>
